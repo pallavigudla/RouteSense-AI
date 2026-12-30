@@ -1,5 +1,33 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const TOKEN_KEY = 'routesense_session_token';
+const PREDICTION_TIMEOUT_MS = Math.max(
+  30000,
+  Number(import.meta.env.VITE_REQUEST_TIMEOUT_MS) || 135000
+);
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = PREDICTION_TIMEOUT_MS) {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (err) {
+    if (timedOut) {
+      const timeoutErr = new Error(
+        'Route prediction timed out while waiting for the server. Please try again.'
+      );
+      timeoutErr.status = 504;
+      timeoutErr.code = 'REQUEST_TIMEOUT';
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export function getStoredToken() {
   try {
@@ -27,7 +55,7 @@ async function ecoFetch(path, options = {}) {
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(`${API_BASE}/api/economy${path}`, {
+  const res = await fetchWithTimeout(`${API_BASE}/api/economy${path}`, {
     ...options,
     credentials: 'include',
     headers,
@@ -138,7 +166,7 @@ async function deliveryFetch(path, options = {}) {
     ...(options.headers || {}),
   };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${API_BASE}/api/delivery${path}`, {
+  const res = await fetchWithTimeout(`${API_BASE}/api/delivery${path}`, {
     ...options,
     headers,
   });

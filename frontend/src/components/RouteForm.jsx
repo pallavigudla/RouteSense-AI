@@ -188,7 +188,7 @@ export default function RouteForm({
         {loading ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
-            Finding best routes...
+            Preparing route predictions. Please wait...
           </>
         ) : (
           <>
