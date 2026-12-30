@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Environment variables
+.env
+.env.local
+backend/.env
+frontend/.env
+ml_service/.env
+
+# Build artifacts
+frontend/dist/
+ml_service/models/*.joblib
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Private uploaded payment screenshots (never commit or expose publicly)
+backend/private_uploads/
